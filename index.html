@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Чеклист — Просмотр страниц</title>
+
+<style>
+  :root{
+    --bg:#0f1720;
+    --card:#0b1220;
+    --accent:#FF7A66;
+    --text:#E6EEF3;
+    --muted:#9FB0BD;
+    --max-width:1100px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background: linear-gradient(180deg,var(--bg) 0%, #071021 100%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:24px;
+    display:flex;
+    justify-content:center;
+  }
+
+  .shell{
+    width:100%;
+    max-width:var(--max-width);
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    width:52px;height:52px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#FFB199);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;
+    box-shadow:0 6px 18px rgba(0,0,0,.4);
+  }
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  .controls{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.06);
+    color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;
+    font-size:13px;
+  }
+  .btn.primary{
+    background:var(--accent);border-color:transparent;color:#0b1220;font-weight:600;
+    box-shadow:0 8px 20px rgba(255,122,102,0.12);
+  }
+
+  /* Viewer area */
+  .viewer{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:16px;
+    display:flex;flex-direction:column;gap:12px;align-items:center;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+  }
+
+  .pages{
+    width:100%;
+    display:grid;
+    gap:18px;
+    justify-items:center;
+  }
+
+  /* Desktop two-up, mobile single column */
+  @media(min-width:1000px){
+    .pages{
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items:start;
+    }
+    .page{
+      width: calc((var(--max-width) - 60px) / 2); /* two-up */
+    }
+  }
+  @media(max-width:999px){
+    .pages{
+      grid-template-columns: 1fr;
+    }
+    .page{
+      width:100%;
+    }
+  }
+
+  .page{
+    background:#fff;border-radius:8px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    /* subtle frame to emulate sheet */
+    box-shadow: 0 4px 18px rgba(2,6,23,0.35);
+    padding:0;
+  }
+
+  .page img{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height: calc(100vh - 240px); /* keep it visible on short screens */
+    object-fit:contain;
+    -webkit-user-drag:none;
+    user-select:none;
+  }
+
+  /* Footer nav */
+  .nav{
+    display:flex;align-items:center;justify-content:space-between;width:100%;
+    gap:8px;
+  }
+  .nav-left, .nav-right{display:flex;gap:8px;align-items:center}
+  .page-indicator{color:var(--muted);font-size:13px}
+
+  /* Fullscreen modal */
+  .modal{
+    position:fixed;left:0;top:0;width:100%;height:100%;display:none;
+    align-items:center;justify-content:center;background:rgba(2,6,23,0.8);z-index:9999;
+  }
+  .modal.open{display:flex}
+  .modal .imgwrap{max-width:95%;max-height:90%}
+  .modal img{width:100%;height:auto;display:block;border-radius:10px}
+  .modal .close{position:absolute;right:18px;top:18px;background:rgba(255,255,255,0.06);border:0;color:#fff;padding:8px 10px;border-radius:8px;cursor:pointer}
+
+  /* Thumbnails row */
+  .thumbs{
+    width:100%;display:flex;gap:8px;overflow:auto;padding-bottom:4px;
+  }
+  .thumbs img{width:96px;height:128px;object-fit:cover;border-radius:6px;cursor:pointer;opacity:.8;border:2px solid transparent}
+  .thumbs img.active{opacity:1;border-color:var(--accent)}
+
+  /* small screens tweaks */
+  @media(max-width:480px){
+    h1{font-size:16px}
+    .logo{width:44px;height:44px}
+    .btn{padding:8px 10px;font-size:12px}
+    .thumbs img{width:72px;height:96px}
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo">AS</div>
+        <div>
+          <h1>Чек‑лист — Просмотр</h1>
+          <p class="lead">Адаптивная верстка страниц PDF (PNG) — листы подогнаны под мобильный экран</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="downloadPdf">Скачать PDF</button>
+        <button class="btn primary" id="fullscreenBtn">Полный экран</button>
+      </div>
+    </header>
+
+    <main class="viewer" role="main">
+      <div class="pages" id="pages"></div>
+
+      <div class="nav">
+        <div class="nav-left">
+          <button class="btn" id="prevBtn">⟨ Назад</button>
+          <button class="btn" id="nextBtn">Вперёд ⟩</button>
+        </div>
+
+        <div style="text-align:center">
+          <div class="page-indicator" id="indicator">Страница 0 / 0</div>
+          <div style="font-size:12px;color:var(--muted)">Коснитесь миниатюры для быстрого перехода</div>
+        </div>
+
+        <div class="nav-right" style="justify-self:end">
+          <div class="thumbs" id="thumbs" aria-hidden="false"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Fullscreen modal -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <button class="close" id="modalClose">✕</button>
+    <div class="imgwrap"><img src="" alt="Page fullscreen" id="modalImg"></div>
+  </div>
+
+<script>
+/*
+  Настройки:
+  - Перечисли свои изображения в массиве images[]
+  - Файлы должны быть в папке images/ рядом с index.html
+*/
+
+const images = [
+  'IMG/slide1.png',
+  'IMG/slide2.png',
+  'IMG/slide3.png',
+  'IMG/slide4.png',
+  'IMG/slide5.png',
+  'IMG/slide6.png',
+  'IMG/slide7.png',
+  'IMG/slide8.png',
+  
+  
+  // добавь все свои файлы
+];
+
+const pagesEl = document.getElementById('pages');
+const thumbsEl = document.getElementById('thumbs');
+const indicator = document.getElementById('indicator');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const modal = document.getElementById('modal');
+const modalImg = document.getElementById('modalImg');
+const modalClose = document.getElementById('modalClose');
+const downloadPdf = document.getElementById('downloadPdf');
+
+let current = 0;
+
+// render pages & thumbs
+function render(){
+  pagesEl.innerHTML = '';
+  thumbsEl.innerHTML = '';
+  images.forEach((src, i) => {
+    const fig = document.createElement('figure');
+    fig.className = 'page';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = src;
+    img.alt = `Страница ${i+1}`;
+    // click to open modal
+    img.addEventListener('click', ()=> openModal(i));
+    fig.appendChild(img);
+    pagesEl.appendChild(fig);
+
+    // thumbs
+    const t = document.createElement('img');
+    t.src = src;
+    t.alt = 'Миниатюра ' + (i+1);
+    t.addEventListener('click', ()=> scrollToPage(i));
+    thumbsEl.appendChild(t);
+  });
+
+  updateIndicator();
+  setActiveThumb();
+}
+function updateIndicator(){
+  indicator.textContent = `Страница ${current+1} / ${images.length}`;
+}
+function setActiveThumb(){
+  const thumbs = thumbsEl.querySelectorAll('img');
+  thumbs.forEach((t, i) => t.classList.toggle('active', i === current));
+}
+function scrollToPage(index){
+  // scroll the page element into view
+  const page = pagesEl.children[index];
+  if(page){
+    page.scrollIntoView({behavior:'smooth', block:'center', inline:'center'});
+    current = index;
+    updateIndicator();
+    setActiveThumb();
+  }
+}
+
+// prev/next navigation - moves current index then scroll
+prevBtn.addEventListener('click', ()=> {
+  current = Math.max(0, current-1);
+  scrollToPage(current);
+});
+nextBtn.addEventListener('click', ()=> {
+  current = Math.min(images.length-1, current+1);
+  scrollToPage(current);
+});
+
+// keyboard navigation
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowLeft') prevBtn.click();
+  if(e.key === 'ArrowRight') nextBtn.click();
+  if(e.key === 'Escape') closeModal();
+  if(e.key === 'f' || e.key === 'F') toggleModal();
+});
+
+// modal
+function openModal(index){
+  modalImg.src = images[index];
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+}
+function closeModal(){
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden','true');
+}
+modalClose.addEventListener('click', closeModal);
+modal.addEventListener('click',(e)=>{
+  if(e.target === modal) closeModal();
+});
+
+fullscreenBtn.addEventListener('click', ()=> {
+  // open modal with current page
+  openModal(current);
+});
+
+// clicking on page area updates current to first visible page
+pagesEl.addEventListener('scroll', throttle(()=> {
+  // find page closest to center
+  const rects = Array.from(pagesEl.children).map(el=> el.getBoundingClientRect());
+  const centerX = window.innerWidth/2;
+  let best = 0; let bestDist = Infinity;
+  rects.forEach((r,i)=>{
+    const cx = r.left + r.width/2;
+    const dist = Math.abs(cx - centerX);
+    if(dist < bestDist){ bestDist = dist; best = i; }
+  });
+  current = best;
+  updateIndicator();
+  setActiveThumb();
+}, 150));
+
+// utility throttle
+function throttle(fn, wait){
+  let last = 0;
+  return (...args)=>{
+    const now = Date.now();
+    if(now - last > wait){ last = now; fn(...args); }
+  };
+}
+
+// initial render
+render();
+
+// initial scroll to first page
+setTimeout(()=> scrollToPage(0), 50);
+
+// PDF download link (if у тебя есть .pdf рядом)
+downloadPdf.addEventListener('click', ()=> {
+  const pdfUrl = 'file.pdf'; // <-- поменяй на ссылку на твой PDF если есть
+  // попытка скачать
+  const a = document.createElement('a');
+  a.href = pdfUrl;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+
+// Mobile: allow pinch-zoom on modal — simple approach using touch gestures
+let startDist = 0, startScale = 1, currentScale = 1;
+modalImg.addEventListener('touchstart', (e)=>{
+  if(e.touches.length === 2){
+    startDist = getDist(e.touches[0], e.touches[1]);
+    startScale = currentScale;
+  }
+});
+modalImg.addEventListener('touchmove', (e)=>{
+  if(e.touches.length === 2){
+    const d = getDist(e.touches[0], e.touches[1]);
+    const ratio = d / startDist;
+    currentScale = Math.max(1, Math.min(4, startScale * ratio));
+    modalImg.style.transform = `scale(${currentScale})`;
+    e.preventDefault();
+  }
+});
+modalImg.addEventListener('touchend', (e)=>{
+  if(e.touches.length < 2){
+    if(currentScale === 1) modalImg.style.transform = '';
+  }
+});
+function getDist(a,b){ return Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY); }
+
+// optional: set current page when user clicks thumb or modal navigation
+// ensures indicator sync
+thumbsEl.addEventListener('click', (e)=>{
+  const imgs = Array.from(thumbsEl.children);
+  const idx = imgs.indexOf(e.target);
+  if(idx >=0){ current = idx; updateIndicator(); }
+});
+</script>
+</body>
+</html>
